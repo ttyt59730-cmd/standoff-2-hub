@@ -114,7 +114,7 @@ async function loadStats(){
   const stats=await response.json();
   count.textContent=Number(stats.total_candidates||0).toLocaleString("ru-RU");
   checks.textContent=Number(stats.checks_completed||0).toLocaleString("ru-RU");
-  last.textContent="Последняя успешная проверка: "+new Date(stats.last_checked_utc).toLocaleString("ru-RU");
+  last.textContent=stats.last_checked_utc ? "Последняя успешная проверка: "+new Date(stats.last_checked_utc).toLocaleString("ru-RU") : "Ожидаем первую успешную проверку.";
   source.textContent="Источник: "+(stats.source||"Telegram Standoff 2")+" · Статус: "+(stats.status==="success"?"работает":"неизвестен");
  }catch(error){
   count.textContent="—";checks.textContent="—";
