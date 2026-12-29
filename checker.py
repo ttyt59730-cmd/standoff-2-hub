@@ -66,11 +66,10 @@ def main():
     found = set(find_codes(posts))
     new = sorted(found - old)
 
-    # Keep every discovered candidate in the public list, even when no new ones appear.
+    # Keep the public list in sync, including when there are no new candidates.
     all_seen = sorted(old | found)
-    STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
-
     if not new:
+        STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
         print("No new promo-code candidates found.")
         return
 
@@ -87,6 +86,7 @@ def main():
         result = json.loads(response.read().decode())
     if not result.get("ok"):
         raise RuntimeError("Telegram notification failed")
+    STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
     print("Notified about:", ", ".join(new))
 
 if __name__ == "__main__":
