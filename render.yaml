@@ -11,3 +11,5 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         sync: false
+      - key: ENABLE_WEBHOOK
+        value: "false"
