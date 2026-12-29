@@ -39,6 +39,7 @@ button.active{background:#ffad32;color:#171717}
 <button onclick="show('news',this)">Новости</button>
 <button onclick="show('codes',this);loadCodes()">Коды</button>
 <button onclick="show('stats',this);loadStats()">📊 Stats</button>
+<button onclick="show('bot',this)">🤖 Bot</button>
 <button onclick="show('help',this)">❔ Help</button>
 </nav>
 <section id="home">
@@ -70,6 +71,18 @@ button.active{background:#ffad32;color:#171717}
 <p id="stat-last" class="muted">Последняя проверка: ожидаем данные</p>
 <p id="stat-source" class="muted">Источник: Telegram Standoff 2</p>
 <button id="stats-refresh" onclick="loadStats()" style="width:100%;margin-top:10px">↻ Обновить статистику</button>
+</div>
+</section>
+<section id="bot" class="hidden">
+<div class="card">
+<h3>🤖 Telegram-бот STANDOFF 2 HUB</h3>
+<p>Теперь бот поддерживает команды. Открой чат с ботом и отправь одну из них:</p>
+<p><b>/start</b> — запуск и краткая информация.</p>
+<p><b>/help</b> — список команд и подсказка.</p>
+<p><b>/codes</b> — найденные кандидаты в промокоды.</p>
+<p><b>/status</b> — статистика и состояние проверок.</p>
+<p><b>/site</b> — ссылка на сайт HUB.</p>
+<p class="muted">Команды обрабатываются автоматической задачей GitHub Actions примерно раз в 5 минут, поэтому ответ может прийти не сразу. Уведомления о новых кандидатах продолжают работать отдельно.</p>
 </div>
 </section>
 <section id="help" class="hidden">
