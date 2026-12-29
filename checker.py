@@ -24,19 +24,18 @@ class TelegramParser(HTMLParser):
             self.depth = 1
             self.parts = []
         elif self.capture:
-            if tag in ("br",):
+            if tag == "br":
                 self.parts.append("\n")
             elif tag in ("div", "p"):
                 self.depth += 1
 
     def handle_endtag(self, tag):
-        if self.capture:
-            if tag in ("div", "p"):
-                self.depth -= 1
-                if self.depth <= 0:
-                    self.posts.append(" ".join(self.parts))
-                    self.capture = False
-                    self.depth = 0
+        if self.capture and tag in ("div", "p"):
+            self.depth -= 1
+            if self.depth <= 0:
+                self.posts.append(" ".join(self.parts))
+                self.capture = False
+                self.depth = 0
 
     def handle_data(self, data):
         if self.capture:
@@ -66,9 +65,15 @@ def main():
     posts = fetch_posts()
     found = set(find_codes(posts))
     new = sorted(found - old)
+
+    # Keep every discovered candidate in the public list, even when no new ones appear.
+    all_seen = sorted(old | found)
+    STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
+
     if not new:
         print("No new promo-code candidates found.")
         return
+
     token = os.environ["BOT_TOKEN"]
     chat_id = os.environ["CHAT_ID"]
     message = "🎁 Новые кандидаты в промокоды Standoff 2:\n" + "\n".join(new) + "\n\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
@@ -82,7 +87,6 @@ def main():
         result = json.loads(response.read().decode())
     if not result.get("ok"):
         raise RuntimeError("Telegram notification failed")
-    STATE_FILE.write_text(json.dumps(sorted(old | set(new)), indent=2) + "\n")
     print("Notified about:", ", ".join(new))
 
 if __name__ == "__main__":
