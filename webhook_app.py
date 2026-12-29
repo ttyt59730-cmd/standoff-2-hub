@@ -89,6 +89,9 @@ def answer_message(message):
 
 @app.on_event("startup")
 def configure_telegram():
+    if os.environ.get("ENABLE_WEBHOOK", "false").lower() != "true":
+        print("Webhook registration is disabled until the hosting service is ready.")
+        return
     public_url = os.environ.get("RENDER_EXTERNAL_URL")
     if not public_url:
         raise RuntimeError("RENDER_EXTERNAL_URL is not set")
