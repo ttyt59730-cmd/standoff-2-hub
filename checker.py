@@ -7,6 +7,7 @@ from pathlib import Path
 
 CHANNEL_URL = "https://t.me/s/play_standoff2"
 STATE_FILE = Path("codes.json")
+STATS_FILE = Path("stats.json")
 
 class TelegramParser(HTMLParser):
     def __init__(self):
@@ -68,26 +69,35 @@ def main():
 
     # Keep the public list in sync, including when there are no new candidates.
     all_seen = sorted(old | found)
-    if not new:
-        STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
+    if new:
+        token = os.environ["BOT_TOKEN"]
+        chat_id = os.environ["CHAT_ID"]
+        message = "🎁 Новые кандидаты в промокоды Standoff 2:\n" + "\n".join(new) + "\n\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
+        payload = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(request, timeout=25) as response:
+            result = json.loads(response.read().decode())
+        if not result.get("ok"):
+            raise RuntimeError("Telegram notification failed")
+        print("Notified about:", ", ".join(new))
+    else:
         print("No new promo-code candidates found.")
-        return
 
-    token = os.environ["BOT_TOKEN"]
-    chat_id = os.environ["CHAT_ID"]
-    message = "🎁 Новые кандидаты в промокоды Standoff 2:\n" + "\n".join(new) + "\n\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
-    payload = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
-    request = urllib.request.Request(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-    )
-    with urllib.request.urlopen(request, timeout=25) as response:
-        result = json.loads(response.read().decode())
-    if not result.get("ok"):
-        raise RuntimeError("Telegram notification failed")
     STATE_FILE.write_text(json.dumps(all_seen, ensure_ascii=False, indent=2) + "\n")
-    print("Notified about:", ", ".join(new))
+    previous_stats = json.loads(STATS_FILE.read_text()) if STATS_FILE.exists() else {}
+    from datetime import datetime, timezone
+    stats = {
+        "last_checked_utc": datetime.now(timezone.utc).isoformat(),
+        "checks_completed": int(previous_stats.get("checks_completed", 0)) + 1,
+        "total_candidates": len(all_seen),
+        "source": "Telegram: @play_standoff2",
+        "status": "success"
+    }
+    STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\n")
 
 if __name__ == "__main__":
     import urllib.parse
