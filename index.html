@@ -10,7 +10,12 @@ body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif;paddin
 header{text-align:center;padding:25px 0}
 h1{color:#ffad32;font-size:27px}
 .subtitle{color:#9299aa}
-nav{display:flex;gap:8px;margin:20px 0}
+nav{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap}
+nav button{min-width:calc(25% - 8px)}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#252b39;border-radius:12px;padding:14px}
+.stat strong{display:block;color:#ffad32;font-size:24px;margin-bottom:5px}
+.stat span{color:#aab1c0;font-size:12px}
 button{flex:1;padding:13px 5px;border:0;border-radius:10px;background:#252b39;color:white;font-weight:bold;cursor:pointer}
 button.active{background:#ffad32;color:#171717}
 .card{background:#1b2130;padding:17px;margin:12px 0;border-radius:14px;border:1px solid #30394b}
@@ -33,6 +38,7 @@ button.active{background:#ffad32;color:#171717}
 <button class="active" onclick="show('home',this)">Главная</button>
 <button onclick="show('news',this)">Новости</button>
 <button onclick="show('codes',this);loadCodes()">Коды</button>
+<button onclick="show('stats',this);loadStats()">📊 Stats</button>
 <button onclick="show('help',this)">❔ Help</button>
 </nav>
 <section id="home">
@@ -51,6 +57,19 @@ button.active{background:#ffad32;color:#171717}
 <h3>⏱ Проверка промокодов</h3>
 <p>Интервал: каждые 10 минут</p>
 <p class="muted">Проверка выполняется автоматически через GitHub Actions.</p>
+</div>
+</section>
+<section id="stats" class="hidden">
+<div class="card">
+<h3>📊 Статистика HUB</h3>
+<p class="muted">Данные обновляются после успешной автоматической проверки Telegram.</p>
+<div class="stats-grid">
+<div class="stat"><strong id="stat-codes">—</strong><span>Кандидатов в списке</span></div>
+<div class="stat"><strong id="stat-checks">—</strong><span>Успешных проверок</span></div>
+</div>
+<p id="stat-last" class="muted">Последняя проверка: ожидаем данные</p>
+<p id="stat-source" class="muted">Источник: Telegram Standoff 2</p>
+<button id="stats-refresh" onclick="loadStats()" style="width:100%;margin-top:10px">↻ Обновить статистику</button>
 </div>
 </section>
 <section id="help" class="hidden">
@@ -82,6 +101,26 @@ function show(id,btn){
  document.getElementById(id).classList.remove("hidden");
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
  btn.classList.add("active");
+}
+async function loadStats(){
+ const count=document.getElementById("stat-codes");
+ const checks=document.getElementById("stat-checks");
+ const last=document.getElementById("stat-last");
+ const source=document.getElementById("stat-source");
+ count.textContent="…";checks.textContent="…";
+ try{
+  const response=await fetch("./stats.json?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok) throw new Error("Stats not published yet");
+  const stats=await response.json();
+  count.textContent=Number(stats.total_candidates||0).toLocaleString("ru-RU");
+  checks.textContent=Number(stats.checks_completed||0).toLocaleString("ru-RU");
+  last.textContent="Последняя успешная проверка: "+new Date(stats.last_checked_utc).toLocaleString("ru-RU");
+  source.textContent="Источник: "+(stats.source||"Telegram Standoff 2")+" · Статус: "+(stats.status==="success"?"работает":"неизвестен");
+ }catch(error){
+  count.textContent="—";checks.textContent="—";
+  last.textContent="Статистика появится после первой успешной проверки.";
+  source.textContent="Источник: Telegram Standoff 2";
+ }
 }
 async function loadCodes(){
  const list=document.getElementById("code-list");
