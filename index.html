@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -7,27 +6,22 @@
 <title>STANDOFF 2 HUB</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#10131b;color:white;
- font-family:Arial,sans-serif;padding:20px;
-}
+body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif;padding:20px}
 header{text-align:center;padding:25px 0}
 h1{color:#ffad32;font-size:27px}
 .subtitle{color:#9299aa}
 nav{display:flex;gap:8px;margin:20px 0}
-button{
- flex:1;padding:13px 5px;border:0;border-radius:10px;
- background:#252b39;color:white;font-weight:bold;
-}
+button{flex:1;padding:13px 5px;border:0;border-radius:10px;background:#252b39;color:white;font-weight:bold;cursor:pointer}
 button.active{background:#ffad32;color:#171717}
-.card{
- background:#1b2130;padding:17px;margin:12px 0;
- border-radius:14px;border:1px solid #30394b;
-}
+.card{background:#1b2130;padding:17px;margin:12px 0;border-radius:14px;border:1px solid #30394b}
 .card h3{margin-top:0;color:#ffad32}
 .muted{color:#aab1c0;font-size:14px}
-.code{font-size:21px;font-weight:bold;letter-spacing:1px}
+.code{font-size:21px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere}
 .hidden{display:none}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #30394b}
+.code-row:last-child{border-bottom:0}
+.copy{flex:0 0 auto;padding:9px 12px;background:#ffad32;color:#171717}
+#refresh{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -35,50 +29,67 @@ button.active{background:#ffad32;color:#171717}
 <h1>⚡ STANDOFF 2 HUB</h1>
 <div class="subtitle">Новости • Промокоды • Обновления</div>
 </header>
-
 <nav>
 <button class="active" onclick="show('home',this)">Главная</button>
 <button onclick="show('news',this)">Новости</button>
-<button onclick="show('codes',this)">Коды</button>
+<button onclick="show('codes',this);loadCodes()">Коды</button>
 </nav>
-
 <section id="home">
 <div class="card">
 <h3>🔥 Добро пожаловать!</h3>
 <p>Твой центр новостей Standoff 2.</p>
-<p class="muted">Здесь будут появляться свежие новости и промокоды.</p>
+<p class="muted">Здесь будут появляться найденные кандидаты в промокоды.</p>
 </div>
 <div class="card">
 <h3>⏱ Проверка промокодов</h3>
 <p>Интервал: каждые 10 минут</p>
-<p class="muted">Автоматическая проверка подключается отдельно.</p>
+<p class="muted">Проверка выполняется автоматически через GitHub Actions.</p>
 </div>
 </section>
-
 <section id="news" class="hidden">
-<div class="card">
-<h3>📰 Новости</h3>
-<p class="muted">Новости появятся после подключения источников.</p>
-</div>
+<div class="card"><h3>📰 Новости</h3><p class="muted">Новости появятся после подключения источников.</p></div>
 </section>
-
 <section id="codes" class="hidden">
 <div class="card">
-<h3>🎁 Промокоды</h3>
-<p class="muted">Пока новых проверенных кодов нет.</p>
+<h3>🎁 Найденные промокоды</h3>
+<p class="muted">Это найденные кандидаты из официального Telegram-канала. Их активация не гарантирована — проверь каждый код в игре.</p>
+<div id="code-list" class="muted">Загружаю список...</div>
+<button id="refresh" onclick="loadCodes()">↻ Обновить список</button>
+<p id="updated" class="muted"></p>
 </div>
 </section>
-
 <script>
 function show(id,btn){
- document.querySelectorAll("section").forEach(
-  s=>s.classList.add("hidden")
- );
+ document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
  document.getElementById(id).classList.remove("hidden");
- document.querySelectorAll("nav button").forEach(
-  b=>b.classList.remove("active")
- );
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
  btn.classList.add("active");
+}
+async function loadCodes(){
+ const list=document.getElementById("code-list");
+ const updated=document.getElementById("updated");
+ list.textContent="Загружаю список...";
+ try{
+  const response=await fetch("./codes.json?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok) throw new Error("Файл пока недоступен");
+  const codes=await response.json();
+  list.replaceChildren();
+  if(!Array.isArray(codes)||codes.length===0){
+   list.textContent="Пока кандидатов нет. Список обновится после следующей проверки.";
+  }else{
+   codes.slice().reverse().forEach(code=>{
+    const row=document.createElement("div");row.className="code-row";
+    const value=document.createElement("span");value.className="code";value.textContent=code;
+    const copy=document.createElement("button");copy.className="copy";copy.textContent="Копировать";
+    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Скопировано!";setTimeout(()=>copy.textContent="Копировать",1400)}catch(e){copy.textContent="Не удалось"}});
+    row.append(value,copy);list.append(row);
+   });
+  }
+  updated.textContent="Обновлено: "+new Date().toLocaleString("ru-RU");
+ }catch(error){
+  list.textContent="Не удалось загрузить список. Попробуй обновить страницу позже.";
+  updated.textContent="";
+ }
 }
 </script>
 </body>
