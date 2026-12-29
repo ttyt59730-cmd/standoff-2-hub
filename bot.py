@@ -44,6 +44,7 @@ def handle_message(message, codes, stats):
              "⚡ STANDOFF 2 HUB — команды бота\n\n"
              "/codes — список найденных кандидатов\n"
              "/status — состояние автоматической проверки\n"
+             "/news — официальный канал с новостями\n"
              "/site — открыть сайт HUB\n"
              "/help — помощь\n\n"
              "Важно: найденные комбинации — кандидаты, а не гарантированно рабочие промокоды. Проверяй их в игре.")
@@ -67,6 +68,8 @@ def handle_message(message, codes, stats):
         else:
             answer = "⏳ Статистика пока не появилась. Дождись первой успешной проверки."
         send(chat_id, answer)
+    elif command == "/news":
+        send(chat_id, "📰 Официальный Telegram-канал Standoff 2:\nhttps://t.me/play_standoff2")
     elif command == "/site":
         send(chat_id, "🌐 STANDOFF 2 HUB:\n" + SITE)
     else:
@@ -79,6 +82,7 @@ def main():
         {"command": "help", "description": "Список команд"},
         {"command": "codes", "description": "Найденные кандидаты в промокоды"},
         {"command": "status", "description": "Статус автоматической проверки"},
+        {"command": "news", "description": "Официальный канал Standoff 2"},
         {"command": "site", "description": "Открыть сайт HUB"},
     ]
     api("setMyCommands", {"commands": json.dumps(commands, ensure_ascii=False)})
