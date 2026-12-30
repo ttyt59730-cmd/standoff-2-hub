@@ -47,7 +47,7 @@ class TelegramParser(HTMLParser):
                 del self.stack[index:]
                 break
         if not self.stack:
-            text = re.sub(r"\\s+", " ", " ".join(self.parts)).strip()
+            text = re.sub(r"\s+", " ", " ".join(self.parts)).strip()
             if text:
                 self.posts.append(text)
             self.capture, self.parts = False, []
@@ -79,7 +79,11 @@ def fetch_telegram():
 def fetch_youtube():
     body, status = request_text(YOUTUBE_FEED, "application/atom+xml,application/xml")
     root = ET.fromstring(body)
-    ns = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    ns = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "yt": "http://www.youtube.com/xml/schemas/2015",
+        "media": "http://search.yahoo.com/mrss/"
+    }
     posts = []
     for entry in root.findall("atom:entry", ns):
         title = entry.findtext("atom:title", default="", namespaces=ns)
@@ -87,17 +91,22 @@ def fetch_youtube():
         video_url = link.attrib.get("href", "") if link is not None else ""
         published = entry.findtext("atom:published", default="", namespaces=ns)
         video_id = entry.findtext("yt:videoId", default="", namespaces=ns)
-        posts.append({"text": html.unescape(title), "url": video_url or (f"https://www.youtube.com/watch?v={video_id}" if video_id else YOUTUBE_FEED), "published": published})
+        description = entry.findtext(".//media:description", default="", namespaces=ns)
+        posts.append({
+            "text": html.unescape(title + " " + description),
+            "url": video_url or (f"https://www.youtube.com/watch?v={video_id}" if video_id else YOUTUBE_FEED),
+            "published": published
+        })
     return posts, status
 
 CONTEXT = re.compile(
-    r"promo(?:tional)?\\s*[- ]?code|promocode|промокод|промо\\s*код|"
-    r"код\\s*(?:активации|для|:)|redeem|активируй\\s*код|secret\\s*code",
+    r"promo(?:tional)?\s*[- ]?code|promocode|промокод|промо\s*код|"
+    r"код\s*(?:активации|для|:)|redeem|активируй\s*код|secret\s*code",
     re.IGNORECASE
 )
 TOKEN = re.compile(
-    r"\\b(?=[A-Z0-9]{6,20}\\b)(?=[A-Z0-9]*[A-Z])"
-    r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\\b"
+    r"\b(?=[A-Z0-9]{6,20}\b)(?=[A-Z0-9]*[A-Z])"
+    r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\b"
 )
 
 def find_candidates(posts, source):
@@ -123,9 +132,9 @@ def send_notification(items):
     for item in items:
         line = f"• {item['code']} — {item['source']}"
         if item.get("url"):
-            line += f"\\n{item['url']}"
+            line += f"\n{item['url']}"
         lines.append(line)
-    message = "🎁 Новые кандидаты в промокоды Standoff 2:\\n\\n" + "\\n\\n".join(lines) + "\\n\\nЭто неподтверждённые кандидаты. Проверь активацию в игре."
+    message = "🎁 Новые кандидаты в промокоды Standoff 2:\n\n" + "\n\n".join(lines) + "\n\nЭто неподтверждённые кандидаты. Проверь активацию в игре."
     payload = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
     request = urllib.request.Request(
         "https://api.telegram.org/bot" + token + "/sendMessage",
@@ -173,8 +182,8 @@ def main():
             stats["sources"][name] = {"status": "error", "error": str(error)}
             print(f"WARNING: {name} failed: {error}")
 
-    # TikTok does not offer a general public feed API for arbitrary account monitoring.
-    # Its Research API requires prior approval for eligible non-profit/academic research.
+    # TikTok has no general public feed API for arbitrary account monitoring.
+    # Research API access requires prior approval for eligible non-profit/academic research.
     stats["sources"]["TikTok @standoff2en"] = {
         "status": "not_connected",
         "url": TIKTOK_URL,
@@ -190,8 +199,8 @@ def main():
             old_keys.add(key)
     records = old_records + new_records
     codes = sorted(known_codes | {item["code"] for item in all_items})
-    STATE_FILE.write_text(json.dumps(codes, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-    CANDIDATES_FILE.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    STATE_FILE.write_text(json.dumps(codes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    CANDIDATES_FILE.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     notification_error = None
     if new_records:
@@ -217,7 +226,7 @@ def main():
         "last_error": None if succeeded else "All automated sources failed",
         "notification_error": notification_error
     })
-    STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if not succeeded:
         return 1
     return 0
