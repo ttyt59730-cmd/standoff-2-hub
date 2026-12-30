@@ -39,6 +39,7 @@ button.active{background:#ffad32;color:#171717}
 <button onclick="show('news',this)">Новости</button>
 <button onclick="show('codes',this);loadCodes()">Коды</button>
 <button onclick="show('stats',this);loadStats()">📊 Stats</button>
+<button onclick="show('sources',this)">📡 Источники</button>
 <button onclick="show('bot',this)">🤖 Bot</button>
 <button onclick="show('help',this)">❔ Help</button>
 </nav>
@@ -48,17 +49,20 @@ button.active{background:#ffad32;color:#171717}
 <p>Твой центр новостей Standoff 2.</p>
 <p class="muted">Здесь будут появляться найденные кандидаты в промокоды.</p>
 </div>
-<div class="card">
-<h3>📡 Источники</h3>
-<p><a href="https://t.me/s/play_standoff2" target="_blank" rel="noopener" style="color:#ffad32">Telegram Standoff 2</a> — автоматическая проверка.</p>
-<p><a href="https://www.youtube.com/@Standoff2Live" target="_blank" rel="noopener" style="color:#ffad32">YouTube @Standoff2Live</a> — официальный подтверждённый канал, автоматическая проверка RSS.</p>
-<p><a href="https://www.tiktok.com/@standoff2en" target="_blank" rel="noopener" style="color:#ffad32">TikTok @standoff2en</a> — официальный профиль, пока без автоматического считывания.</p>
-<p class="muted">TikTok не предоставляет общедоступную ленту для автоматического мониторинга любых аккаунтов. Автоматический доступ к публичным видео через Research API требует отдельного одобрения для подходящих исследовательских организаций. Мы не используем обход авторизации или неофициальный сбор данных.</p>
-</div>
+>
 <div class="card">
 <h3>⏱ Проверка промокодов</h3>
 <p>Интервал: каждые 10 минут</p>
 <p class="muted">Проверка выполняется автоматически через GitHub Actions.</p>
+</div>
+</section>
+<section id="sources" class="hidden">
+<div class="card">
+<h3>📡 Источники STANDOFF 2 HUB</h3>
+<p><a href="https://t.me/s/play_standoff2" target="_blank" rel="noopener" style="color:#ffad32">Telegram Standoff 2</a> — автоматическая проверка.</p>
+<p><a href="https://www.youtube.com/@Standoff2Live" target="_blank" rel="noopener" style="color:#ffad32">YouTube @Standoff2Live</a> — официальный подтверждённый канал, автоматическая проверка RSS.</p>
+<p><a href="https://www.tiktok.com/@standoff2en" target="_blank" rel="noopener" style="color:#ffad32">TikTok @standoff2en</a> — официальный профиль, пока без автоматического считывания.</p>
+<p class="muted">TikTok не предоставляет общедоступную ленту для автоматического мониторинга любых аккаунтов. Автоматический доступ через Research API требует отдельного одобрения для подходящих исследовательских организаций. Мы не используем обход авторизации или неофициальный сбор данных.</p>
 </div>
 </section>
 <section id="stats" class="hidden">
