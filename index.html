@@ -6,33 +6,45 @@
 <title>STANDOFF 2 HUB</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10131b;color:white;font-family:Arial,sans-serif;padding:20px}
-header{text-align:center;padding:25px 0}
-h1{color:#ffad32;font-size:27px}
-.subtitle{color:#9299aa}
-nav{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#23466a 0%,#111b2b 42%,#090e18 100%);color:#f5f8ff;font-family:Arial,sans-serif;padding:20px;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(2px 2px at 20px 30px,#fff 98%,transparent),radial-gradient(2px 2px at 80px 120px,#b9e6ff 98%,transparent),radial-gradient(1.5px 1.5px at 150px 70px,#fff 98%,transparent),radial-gradient(2px 2px at 220px 180px,#fff 98%,transparent);background-size:260px 220px;animation:snow 14s linear infinite}
+@keyframes snow{from{background-position:0 -220px}to{background-position:0 220px}}
+header,nav,section{position:relative;z-index:1}
+header{text-align:center;padding:28px 12px 24px;max-width:850px;margin:auto;border:1px solid #385875;border-radius:22px;background:linear-gradient(135deg,rgba(22,48,73,.94),rgba(16,28,47,.88));box-shadow:0 15px 45px #0005}
+h1{color:#ffd17a;font-size:clamp(25px,5vw,36px);letter-spacing:1px;text-shadow:0 0 22px #ffbd5b55;margin:8px 0}
+.subtitle{color:#c6d7e9}
+.holiday-note{display:inline-block;margin-top:13px;padding:8px 14px;border:1px solid #6485a1;border-radius:30px;background:#ffffff0d;color:#e6f5ff;font-size:13px}
+nav{display:flex;gap:9px;margin:20px auto;max-width:850px;flex-wrap:wrap}
 nav button{min-width:calc(25% - 8px)}
 .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.stat{background:#252b39;border-radius:12px;padding:14px}
-.stat strong{display:block;color:#ffad32;font-size:24px;margin-bottom:5px}
-.stat span{color:#aab1c0;font-size:12px}
-button{flex:1;padding:13px 5px;border:0;border-radius:10px;background:#252b39;color:white;font-weight:bold;cursor:pointer}
-button.active{background:#ffad32;color:#171717}
-.card{background:#1b2130;padding:17px;margin:12px 0;border-radius:14px;border:1px solid #30394b}
-.card h3{margin-top:0;color:#ffad32}
-.muted{color:#aab1c0;font-size:14px}
-.code{font-size:21px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere}
+.stat{background:linear-gradient(145deg,#20354b,#172638);border:1px solid #35516b;border-radius:14px;padding:14px}
+.stat strong{display:block;color:#ffd17a;font-size:24px;margin-bottom:5px}
+.stat span{color:#c0d0df;font-size:12px}
+button{flex:1;padding:13px 8px;border:1px solid #344b62;border-radius:12px;background:#1b2b40;color:#eaf4ff;font-weight:bold;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+button:hover{transform:translateY(-2px);border-color:#e6b968;background:#29415a}
+button.active{background:linear-gradient(135deg,#f5c66e,#d99a43);border-color:#ffe0a0;color:#18202b}
+.card{max-width:850px;margin:14px auto;padding:19px;background:linear-gradient(145deg,rgba(27,48,69,.96),rgba(18,31,49,.96));border-radius:17px;border:1px solid #385570;box-shadow:0 12px 30px #0003}
+.card h3{margin-top:0;color:#ffd17a}
+.card p{line-height:1.55}
+a{color:#8edaff!important;text-decoration:none;border-bottom:1px dotted #8edaff}
+a:hover{color:#fff!important}
+.muted{color:#b6c8d9;font-size:14px}
+.code{font-size:21px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere;color:#fff}
 .hidden{display:none}
-.code-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #30394b}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #344b62}
 .code-row:last-child{border-bottom:0}
-.copy{flex:0 0 auto;padding:9px 12px;background:#ffad32;color:#171717}
+.copy{flex:0 0 auto;padding:9px 12px;background:#f5c66e;color:#17202a;border:0}
 #refresh{width:100%;margin-top:12px}
+@media(max-width:520px){body{padding:12px}nav button{min-width:calc(50% - 6px)}header{padding:23px 10px}.card{padding:16px}.stats-grid{gap:8px}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
 <h1>⚡ STANDOFF 2 HUB</h1>
 <div class="subtitle">Новости • Промокоды • Обновления</div>
+<div class="holiday-note">❄️ Новогодний сезон в STANDOFF 2 HUB · 🎄 2027</div>
 </header>
 <nav>
 <button class="active" onclick="show('home',this)">Главная</button>
