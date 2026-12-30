@@ -49,7 +49,7 @@ class TelegramParser(HTMLParser):
         if not self.stack:
             text = " ".join(part.strip() for part in self.parts if part.strip())
             if text:
-                self.posts.append(re.sub(r"\\s+", " ", text).strip())
+                self.posts.append(re.sub(r"\s+", " ", text).strip())
             self.capture = False
             self.parts = []
 
@@ -81,13 +81,13 @@ def fetch_posts():
 def find_codes(posts):
     found = set()
     context = re.compile(
-        r"promo(?:tional)?\\s*[- ]?code|promocode|промокод|промо\\s*код|"
-        r"код\\s*(?:активации|для|:)|redeem|активируй\\s*код",
+        r"promo(?:tional)?\s*[- ]?code|promocode|промокод|промо\s*код|"
+        r"код\s*(?:активации|для|:)|redeem|активируй\s*код",
         re.IGNORECASE
     )
     token = re.compile(
-        r"\\b(?=[A-Z0-9]{6,20}\\b)(?=[A-Z0-9]*[A-Z])"
-        r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\\b"
+        r"\b(?=[A-Z0-9]{6,20}\b)(?=[A-Z0-9]*[A-Z])"
+        r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\b"
     )
     matched_posts = 0
     for post in posts:
@@ -104,9 +104,9 @@ def send_notification(codes):
     if not token or not chat_id:
         raise RuntimeError("BOT_TOKEN или CHAT_ID не настроен в GitHub Secrets")
     message = (
-        "🎁 Новые кандидаты в промокоды Standoff 2:\\n"
-        + "\\n".join(codes)
-        + "\\n\\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
+        "🎁 Новые кандидаты в промокоды Standoff 2:\n"
+        + "\n".join(codes)
+        + "\n\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
     )
     payload = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
     request = urllib.request.Request(
@@ -140,7 +140,7 @@ def main():
         all_codes = sorted(old_codes | set(found))
 
         STATE_FILE.write_text(
-            json.dumps(all_codes, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(all_codes, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8"
         )
 
@@ -181,13 +181,13 @@ def main():
         })
         print("ERROR: source check failed:", str(error))
         STATS_FILE.write_text(
-            json.dumps(stats, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(stats, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8"
         )
         return 1
 
     STATS_FILE.write_text(
-        json.dumps(stats, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(stats, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8"
     )
     return 0
