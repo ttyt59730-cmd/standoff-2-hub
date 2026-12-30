@@ -1,43 +1,43 @@
+import html
 import json
 import os
 import re
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
-CHANNEL_URL = "https://t.me/s/play_standoff2"
+TELEGRAM_URL = "https://t.me/s/play_standoff2"
+YOUTUBE_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=UC7FmLoQa5uWZKGg4pxgKmLg"
+TIKTOK_URL = "https://www.tiktok.com/@standoff2en"
 STATE_FILE = Path("codes.json")
+CANDIDATES_FILE = Path("candidates.json")
 STATS_FILE = Path("stats.json")
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input",
              "link", "meta", "param", "source", "track", "wbr"}
+USER_AGENT = "Mozilla/5.0 (compatible; Standoff2Hub/3.0)"
 
 class TelegramParser(HTMLParser):
-    """Extract Telegram post text while respecting nested HTML elements."""
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.posts = []
-        self.stack = []
-        self.parts = []
+        self.posts, self.stack, self.parts = [], [], []
         self.capture = False
 
     def handle_starttag(self, tag, attrs):
         classes = dict(attrs).get("class", "").split()
         if not self.capture and tag == "div" and "tgme_widget_message_text" in classes:
-            self.capture = True
-            self.stack = [tag]
-            self.parts = []
-            return
-        if self.capture and tag not in VOID_TAGS:
+            self.capture, self.stack, self.parts = True, [tag], []
+        elif self.capture and tag not in VOID_TAGS:
             self.stack.append(tag)
         elif self.capture and tag == "br":
-            self.parts.append("\n")
+            self.parts.append(" ")
 
     def handle_startendtag(self, tag, attrs):
         if self.capture and tag == "br":
-            self.parts.append("\n")
+            self.parts.append(" ")
 
     def handle_endtag(self, tag):
         if not self.capture:
@@ -47,11 +47,10 @@ class TelegramParser(HTMLParser):
                 del self.stack[index:]
                 break
         if not self.stack:
-            text = " ".join(part.strip() for part in self.parts if part.strip())
+            text = re.sub(r"\\s+", " ", " ".join(self.parts)).strip()
             if text:
-                self.posts.append(re.sub(r"\s+", " ", text).strip())
-            self.capture = False
-            self.parts = []
+                self.posts.append(text)
+            self.capture, self.parts = False, []
 
     def handle_data(self, data):
         if self.capture:
@@ -66,53 +65,71 @@ def read_json(path, default):
     except (FileNotFoundError, json.JSONDecodeError):
         return default
 
-def fetch_posts():
-    request = urllib.request.Request(
-        CHANNEL_URL,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; Standoff2Hub/2.0)"}
-    )
+def request_text(url, accept="text/html,application/xml;q=0.9,*/*;q=0.8"):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     with urllib.request.urlopen(request, timeout=30) as response:
-        html = response.read().decode("utf-8", "replace")
-        http_status = getattr(response, "status", 200)
+        return response.read().decode("utf-8", "replace"), getattr(response, "status", 200)
+
+def fetch_telegram():
+    body, status = request_text(TELEGRAM_URL)
     parser = TelegramParser()
-    parser.feed(html)
-    return parser.posts, http_status
+    parser.feed(body)
+    return [{"text": post, "url": TELEGRAM_URL} for post in parser.posts], status
 
-def find_codes(posts):
-    found = set()
-    context = re.compile(
-        r"promo(?:tional)?\s*[- ]?code|promocode|промокод|промо\s*код|"
-        r"код\s*(?:активации|для|:)|redeem|активируй\s*код",
-        re.IGNORECASE
-    )
-    token = re.compile(
-        r"\b(?=[A-Z0-9]{6,20}\b)(?=[A-Z0-9]*[A-Z])"
-        r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\b"
-    )
-    matched_posts = 0
+def fetch_youtube():
+    body, status = request_text(YOUTUBE_FEED, "application/atom+xml,application/xml")
+    root = ET.fromstring(body)
+    ns = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    posts = []
+    for entry in root.findall("atom:entry", ns):
+        title = entry.findtext("atom:title", default="", namespaces=ns)
+        link = entry.find("atom:link", ns)
+        video_url = link.attrib.get("href", "") if link is not None else ""
+        published = entry.findtext("atom:published", default="", namespaces=ns)
+        video_id = entry.findtext("yt:videoId", default="", namespaces=ns)
+        posts.append({"text": html.unescape(title), "url": video_url or (f"https://www.youtube.com/watch?v={video_id}" if video_id else YOUTUBE_FEED), "published": published})
+    return posts, status
+
+CONTEXT = re.compile(
+    r"promo(?:tional)?\\s*[- ]?code|promocode|промокод|промо\\s*код|"
+    r"код\\s*(?:активации|для|:)|redeem|активируй\\s*код|secret\\s*code",
+    re.IGNORECASE
+)
+TOKEN = re.compile(
+    r"\\b(?=[A-Z0-9]{6,20}\\b)(?=[A-Z0-9]*[A-Z])"
+    r"(?=[A-Z0-9]*[0-9])[A-Z0-9]+\\b"
+)
+
+def find_candidates(posts, source):
+    found = []
     for post in posts:
-        if not context.search(post):
+        text = post.get("text", "")
+        if not CONTEXT.search(text):
             continue
-        matched_posts += 1
-        for match in token.findall(post.upper()):
-            found.add(match)
-    return sorted(found), matched_posts
+        for code in TOKEN.findall(text.upper()):
+            found.append({
+                "code": code,
+                "source": source,
+                "url": post.get("url", ""),
+                "published": post.get("published", "")
+            })
+    return found
 
-def send_notification(codes):
-    token = os.environ.get("BOT_TOKEN")
-    chat_id = os.environ.get("CHAT_ID")
+def send_notification(items):
+    token, chat_id = os.environ.get("BOT_TOKEN"), os.environ.get("CHAT_ID")
     if not token or not chat_id:
         raise RuntimeError("BOT_TOKEN или CHAT_ID не настроен в GitHub Secrets")
-    message = (
-        "🎁 Новые кандидаты в промокоды Standoff 2:\n"
-        + "\n".join(codes)
-        + "\n\nИсточник: официальный Telegram-канал. Проверь активацию в игре."
-    )
+    lines = []
+    for item in items:
+        line = f"• {item['code']} — {item['source']}"
+        if item.get("url"):
+            line += f"\\n{item['url']}"
+        lines.append(line)
+    message = "🎁 Новые кандидаты в промокоды Standoff 2:\\n\\n" + "\\n\\n".join(lines) + "\\n\\nЭто неподтверждённые кандидаты. Проверь активацию в игре."
     payload = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
     request = urllib.request.Request(
         "https://api.telegram.org/bot" + token + "/sendMessage",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"}
+        data=payload, headers={"Content-Type": "application/x-www-form-urlencoded"}
     )
     with urllib.request.urlopen(request, timeout=25) as response:
         result = json.loads(response.read().decode("utf-8"))
@@ -120,76 +137,89 @@ def send_notification(codes):
         raise RuntimeError("Telegram не подтвердил отправку уведомления")
 
 def main():
-    previous_stats = read_json(STATS_FILE, {})
-    old_codes = set(read_json(STATE_FILE, []))
-    attempt_time = utc_now()
-    stats = dict(previous_stats)
+    previous = read_json(STATS_FILE, {})
+    known_codes = set(read_json(STATE_FILE, []))
+    old_records = read_json(CANDIDATES_FILE, [])
+    if not isinstance(old_records, list):
+        old_records = []
+    old_keys = {(x.get("code"), x.get("source"), x.get("url")) for x in old_records}
+    attempt = utc_now()
+    stats = dict(previous)
     stats.update({
-        "last_attempt_utc": attempt_time,
-        "checks_attempted": int(previous_stats.get("checks_attempted", 0)) + 1,
-        "source": "Telegram: @play_standoff2",
+        "last_attempt_utc": attempt,
+        "checks_attempted": int(previous.get("checks_attempted", 0)) + 1,
         "status": "checking",
         "last_error": None,
-        "notification_error": None
+        "notification_error": None,
+        "sources": {}
     })
+    source_configs = [
+        ("Telegram @play_standoff2", fetch_telegram),
+        ("YouTube @Standoff2Live (official)", fetch_youtube)
+    ]
+    all_posts, all_items = [], []
+    for name, fetcher in source_configs:
+        try:
+            posts, http_status = fetcher()
+            items = find_candidates(posts, name)
+            all_posts.extend(posts)
+            all_items.extend(items)
+            stats["sources"][name] = {
+                "status": "success", "http_status": http_status,
+                "posts_fetched": len(posts), "candidates_found": len(items)
+            }
+            print(f"{name}: {len(posts)} posts read, {len(items)} candidates.")
+        except Exception as error:
+            stats["sources"][name] = {"status": "error", "error": str(error)}
+            print(f"WARNING: {name} failed: {error}")
 
-    try:
-        posts, http_status = fetch_posts()
-        found, matched_posts = find_codes(posts)
-        new_codes = sorted(set(found) - old_codes)
-        all_codes = sorted(old_codes | set(found))
+    # TikTok does not offer a general public feed API for arbitrary account monitoring.
+    # Its Research API requires prior approval for eligible non-profit/academic research.
+    stats["sources"]["TikTok @standoff2en"] = {
+        "status": "not_connected",
+        "url": TIKTOK_URL,
+        "note": "No general public feed API. Automated access requires approved TikTok Research API eligibility; no scraping or login bypass is used."
+    }
 
-        STATE_FILE.write_text(
-            json.dumps(all_codes, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8"
-        )
+    new_records = []
+    for item in all_items:
+        key = (item["code"], item["source"], item["url"])
+        if key not in old_keys:
+            item["found_at_utc"] = attempt
+            new_records.append(item)
+            old_keys.add(key)
+    records = old_records + new_records
+    codes = sorted(known_codes | {item["code"] for item in all_items})
+    STATE_FILE.write_text(json.dumps(codes, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    CANDIDATES_FILE.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 
-        notification_error = None
-        if new_codes:
-            try:
-                send_notification(new_codes)
-                print("Notification sent for:", ", ".join(new_codes))
-            except Exception as error:
-                notification_error = str(error)
-                print("WARNING: candidates saved, but notification failed:", notification_error)
+    notification_error = None
+    if new_records:
+        try:
+            send_notification(new_records)
+        except Exception as error:
+            notification_error = str(error)
+            print("WARNING: candidates saved, but notification failed:", notification_error)
 
-        stats.update({
-            "last_checked_utc": attempt_time,
-            "last_success_utc": attempt_time,
-            "checks_completed": int(previous_stats.get("checks_completed", 0)) + 1,
-            "posts_fetched": len(posts),
-            "posts_with_code_context": matched_posts,
-            "candidates_found_this_check": len(found),
-            "new_candidates_this_check": len(new_codes),
-            "total_candidates": len(all_codes),
-            "http_status": http_status,
-            "status": "success",
-            "last_error": None,
-            "notification_error": notification_error
-        })
-        print(
-            "Check successful:",
-            len(posts), "posts read;",
-            matched_posts, "posts with promo-code context;",
-            len(found), "candidates found."
-        )
-    except Exception as error:
-        stats.update({
-            "status": "error",
-            "last_error": str(error),
-            "total_candidates": len(old_codes)
-        })
-        print("ERROR: source check failed:", str(error))
-        STATS_FILE.write_text(
-            json.dumps(stats, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8"
-        )
+    succeeded = sum(1 for x in stats["sources"].values() if x.get("status") == "success")
+    failed = sum(1 for x in stats["sources"].values() if x.get("status") == "error")
+    stats.update({
+        "last_checked_utc": attempt if succeeded else previous.get("last_checked_utc"),
+        "last_success_utc": attempt if succeeded else previous.get("last_success_utc"),
+        "checks_completed": int(previous.get("checks_completed", 0)) + (1 if succeeded else 0),
+        "posts_fetched": len(all_posts),
+        "posts_with_code_context": sum(1 for p in all_posts if CONTEXT.search(p.get("text", ""))),
+        "candidates_found_this_check": len(all_items),
+        "new_candidates_this_check": len(new_records),
+        "total_candidates": len(codes),
+        "source": "Telegram @play_standoff2 + YouTube @Standoff2Live",
+        "status": "success" if succeeded and not failed else ("partial" if succeeded else "error"),
+        "last_error": None if succeeded else "All automated sources failed",
+        "notification_error": notification_error
+    })
+    STATS_FILE.write_text(json.dumps(stats, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    if not succeeded:
         return 1
-
-    STATS_FILE.write_text(
-        json.dumps(stats, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8"
-    )
     return 0
 
 if __name__ == "__main__":
