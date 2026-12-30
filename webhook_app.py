@@ -92,7 +92,7 @@ def answer_message(message):
         if sender_id != OWNER_ID:
             return
         total = len(load_users())
-        reply = f"👥 STANDOFF 2 HUB — статистика\\n\\nВсего уникальных пользователей: {total}"
+        reply = f"👥 STANDOFF 2 HUB — статистика\n\nВсего уникальных пользователей: {total}"
     elif command == "/start":
         if sender_id is not None:
             save_user(sender_id)
@@ -114,7 +114,7 @@ def answer_message(message):
             "✨ Удачной игры!"
         )
     elif command == "/help":
-        reply = "🎮 STANDOFF 2 HUB\\n\\nКоманды: /codes, /status, /news, /sources, /site, /help"
+        reply = "🎮 STANDOFF 2 HUB\n\nКоманды: /codes, /status, /news, /sources, /site, /help"
     elif command == "/codes":
         codes = read_remote_json("codes.json", [])
         reply = ("🎁 Пока кандидатов в промокоды нет." if not codes else
