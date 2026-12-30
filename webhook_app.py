@@ -37,14 +37,12 @@ def read_remote_json(filename, default):
 def menu_keyboard():
     return {
         "inline_keyboard": [
+            [{"text": "🌐 ОТКРЫТЬ STANDOFF 2 HUB", "url": SITE}],
             [
-                {"text": "🌐 Открыть HUB", "url": SITE},
-                {"text": "📢 Telegram", "url": "https://t.me/play_standoff2"},
+                {"text": "📢 TELEGRAM", "url": "https://t.me/play_standoff2"},
+                {"text": "▶️ YOUTUBE", "url": "https://www.youtube.com/@Standoff2Live"},
             ],
-            [
-                {"text": "▶️ YouTube", "url": "https://www.youtube.com/@Standoff2Live"},
-                {"text": "🎵 TikTok", "url": "https://www.tiktok.com/@standoff2en"},
-            ],
+            [{"text": "🎵 TIKTOK", "url": "https://www.tiktok.com/@standoff2en"}],
         ]
     }
 
@@ -67,17 +65,21 @@ def answer_message(message):
     command = text.split()[0].split("@")[0].lower()
     if command in ("/start", "/help"):
         reply = (
-            "❄️🎄 STANDOFF 2 HUB · NEW YEAR 2027 🎄❄️\n\n"
-            "Добро пожаловать в HUB! Здесь собраны найденные кандидаты в промокоды и состояние автоматического мониторинга.\n\n"
-            "⚡ КОМАНДЫ:\n"
-            "/codes — кандидаты в промокоды\n"
-            "/status — статус проверки источников\n"
-            "/news — официальный Telegram-канал\n"
-            "/sources — все источники HUB\n"
-            "/site — открыть сайт\n"
-            "/help — показать это меню\n\n"
-            "🔎 Важно: найденные комбинации — только кандидаты. Их работоспособность не гарантируется, проверяй их в игре.\n\n"
-            "✨ Хорошей игры и с наступающим Новым годом!"
+            "╔════════════════════╗\n"
+            "   ❄️ STANDOFF 2 HUB ❄️\n"
+            "╚════════════════════╝\n\n"
+            "🎮 ТВОЙ ЦЕНТР STANDOFF 2\n"
+            "Промокоды • Новости • Мониторинг\n\n"
+            "📋 КОМАНДЫ БОТА\n"
+            "🎁 /codes — промокоды\n"
+            "📊 /status — статус мониторинга\n"
+            "📰 /news — новости\n"
+            "📡 /sources — источники\n"
+            "🌐 /site — открыть сайт HUB\n"
+            "❔ /help — это меню\n\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "ℹ️ Коды публикуются как кандидаты. Их активация не гарантирована — проверяй в игре.\n\n"
+            "✨ Удачной игры!"
         )
     elif command == "/codes":
         codes = read_remote_json("codes.json", [])
