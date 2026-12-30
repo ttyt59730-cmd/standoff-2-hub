@@ -51,8 +51,9 @@ button.active{background:#ffad32;color:#171717}
 <div class="card">
 <h3>📡 Источники</h3>
 <p><a href="https://t.me/s/play_standoff2" target="_blank" rel="noopener" style="color:#ffad32">Telegram Standoff 2</a> — автоматическая проверка.</p>
-<p><a href="https://www.tiktok.com/@official_standoff_2" target="_blank" rel="noopener" style="color:#ffad32">TikTok @official_standoff_2</a> — дополнительный источник, пока для ручного просмотра.</p>
-<p class="muted">Публикации TikTok пока не считываются автоматически, поэтому уведомления и список кодов из TikTok не формируются.</p>
+<p><a href="https://www.youtube.com/@Standoff2Live" target="_blank" rel="noopener" style="color:#ffad32">YouTube @Standoff2Live</a> — официальный подтверждённый канал, автоматическая проверка RSS.</p>
+<p><a href="https://www.tiktok.com/@standoff2en" target="_blank" rel="noopener" style="color:#ffad32">TikTok @standoff2en</a> — официальный профиль, пока без автоматического считывания.</p>
+<p class="muted">TikTok не предоставляет общедоступную ленту для автоматического мониторинга любых аккаунтов. Автоматический доступ к публичным видео через Research API требует отдельного одобрения для подходящих исследовательских организаций. Мы не используем обход авторизации или неофициальный сбор данных.</p>
 </div>
 <div class="card">
 <h3>⏱ Проверка промокодов</h3>
@@ -75,6 +76,7 @@ button.active{background:#ffad32;color:#171717}
 <p id="stat-success" class="muted">Последняя успешная проверка: —</p>
 <p id="stat-error" class="muted">Ошибки источника: —</p>
 <p id="stat-notification-error" class="muted">Уведомления: —</p>
+<p id="stat-sources" class="muted">Источники: —</p>
 <button id="stats-refresh" onclick="loadStats()" style="width:100%;margin-top:10px">↻ Обновить статистику</button>
 </div>
 </section>
@@ -95,11 +97,11 @@ button.active{background:#ffad32;color:#171717}
 <div class="card">
 <h3>❔ Как появляются промокоды?</h3>
 <p>1. Автоматическая проверка запускается примерно каждые 10 минут через GitHub Actions.</p>
-<p>2. Проверяется публичная лента Telegram-канала Standoff 2.</p>
-<p>3. Программа ищет публикации с упоминанием промокодов и похожие на коды комбинации из букв и цифр.</p>
-<p>4. Найденные варианты сравниваются с уже сохранёнными в <b>codes.json</b>. Если появился новый вариант, бот отправляет уведомление и сайт добавляет его в список.</p>
+<p>2. Проверяются публичная лента официального Telegram-канала и RSS официального YouTube-канала Standoff 2 Live.</p>
+<p>3. Программа ищет упоминания промокодов и похожие на коды комбинации букв и цифр.</p>
+<p>4. Новые варианты сохраняются вместе с источником и ссылкой на публикацию, затем бот отправляет уведомление.</p>
 <p class="muted">Важно: это кандидаты, а не подтверждённые рабочие промокоды. Программа не активирует их в игре и может пропустить код или принять обычную комбинацию символов за код. Проверяй активацию в игре.</p>
-<p class="muted">TikTok пока доступен только для ручного просмотра — видео автоматически не проверяются.</p>
+<p class="muted">TikTok пока не подключён к автоматической проверке: официальный Research API доступен только одобренным исследовательским организациям.</p>
 </div>
 </section>
 <section id="news" class="hidden">
@@ -140,10 +142,12 @@ async function loadStats(){
   document.getElementById("stat-success").textContent=stats.last_success_utc ? "Последняя успешная проверка: "+new Date(stats.last_success_utc).toLocaleString("ru-RU") : "Успешных проверок пока нет.";
   document.getElementById("stat-error").textContent=stats.last_error ? "Ошибка источника: "+stats.last_error : "Ошибки источника: нет";
   document.getElementById("stat-notification-error").textContent=stats.notification_error ? "Ошибка уведомления: "+stats.notification_error : "Уведомления: ошибок нет";
+  const sourceLines=Object.entries(stats.sources||{}).map(([name,item])=>name+": "+(item.status==="success"?"работает":item.status==="error"?"ошибка":"не подключён"));
+  document.getElementById("stat-sources").textContent="Источники: "+(sourceLines.join(" · ")||"ожидают первой проверки");
  }catch(error){
   count.textContent="—";checks.textContent="—";
   last.textContent="Статистика появится после первой успешной проверки.";
-  source.textContent="Источник: Telegram Standoff 2";
+  source.textContent="Источники: Telegram и YouTube";
  }
 }
 async function loadCodes(){
