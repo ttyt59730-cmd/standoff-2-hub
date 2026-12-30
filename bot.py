@@ -85,58 +85,56 @@ def handle_message(message, codes, stats):
         if sender_id is not None:
             save_user(sender_id)
         send(chat_id,
-             "╔════════════════════╗\n"
-             "   ❄️ STANDOFF 2 HUB ❄️\n"
-             "╚════════════════════╝\n\n"
-             "🎮 ТВОЙ ЦЕНТР STANDOFF 2\n"
-             "Промокоды • Новости • Мониторинг\n\n"
-             "📋 КОМАНДЫ БОТА\n"
-             "🎁 /codes — промокоды\n"
-             "📊 /status — статус мониторинга\n"
-             "📰 /news — новости\n"
-             "📡 /sources — источники\n"
-             "🌐 /site — открыть сайт HUB\n"
-             "❔ /help — это меню\n\n"
-             "━━━━━━━━━━━━━━━━━━\n"
-             "ℹ️ Коды публикуются как кандидаты. Их активация не гарантирована — проверяй в игре.\n\n"
-             "✨ Удачной игры!"
-
+             "╔════════════════════╗\\n"
+             "   ❄️ STANDOFF 2 HUB ❄️\\n"
+             "╚════════════════════╝\\n\\n"
+             "🎮 ТВОЙ ЦЕНТР STANDOFF 2\\n"
+             "Промокоды • Новости • Мониторинг\\n\\n"
+             "📋 КОМАНДЫ БОТА\\n"
+             "🎁 /codes — промокоды\\n"
+             "📊 /status — статус мониторинга\\n"
+             "📰 /news — новости\\n"
+             "📡 /sources — источники\\n"
+             "🌐 /site — открыть сайт HUB\\n"
+             "❔ /help — это меню\\n\\n"
+             "━━━━━━━━━━━━━━━━━━\\n"
+             "ℹ️ Коды публикуются как кандидаты. Их активация не гарантирована — проверяй в игре.\\n\\n"
+             "✨ Удачной игры!")
     elif command == "/help":
         send(chat_id, "🎮 STANDOFF 2 HUB\\n\\nКоманды: /codes, /status, /news, /sources, /site, /help")
     elif command == "/codes":
         if not codes:
             answer = "🎁 Пока кандидатов в промокоды нет."
         else:
-            answer = "🎁 Кандидаты в промокоды:\n" + "\n".join(codes[-30:])
-            answer += "\n\nАктивация не гарантирована — проверь в игре."
+            answer = "🎁 Кандидаты в промокоды:\\n" + "\\n".join(codes[-30:])
+            answer += "\\n\\nАктивация не гарантирована — проверь в игре."
         send(chat_id, answer)
     elif command == "/status":
         if stats.get("last_checked_utc"):
             answer = (
-                "📊 STANDOFF 2 HUB — статус\n"
-                f"Успешных проверок: {stats.get('checks_completed', 0)}\n"
-                f"Кандидатов в списке: {stats.get('total_candidates', len(codes))}\n"
-                f"Последняя проверка (UTC): {stats['last_checked_utc']}\n"
-                f"Источник: {stats.get('source', 'Telegram Standoff 2')}\n"
+                "📊 STANDOFF 2 HUB — статус\\n"
+                f"Успешных проверок: {stats.get('checks_completed', 0)}\\n"
+                f"Кандидатов в списке: {stats.get('total_candidates', len(codes))}\\n"
+                f"Последняя проверка (UTC): {stats['last_checked_utc']}\\n"
+                f"Источник: {stats.get('source', 'Telegram Standoff 2')}\\n"
                 f"Состояние: {stats.get('status', 'неизвестно')}"
             )
         else:
             answer = "⏳ Статистика пока не появилась. Дождись первой успешной проверки."
         send(chat_id, answer)
     elif command == "/news":
-        send(chat_id, "📰 Официальный Telegram-канал Standoff 2:\nhttps://t.me/play_standoff2")
+        send(chat_id, "📰 Официальный Telegram-канал Standoff 2:\\nhttps://t.me/play_standoff2")
     elif command == "/site":
-        send(chat_id, "🌐 STANDOFF 2 HUB\n\nОткрывай сайт, чтобы посмотреть коды, новости и статистику:\n" + SITE)
+        send(chat_id, "🌐 STANDOFF 2 HUB\\n\\nОткрывай сайт, чтобы посмотреть коды, новости и статистику:\\n" + SITE)
     elif command == "/sources":
         send(chat_id,
-             "📡 ИСТОЧНИКИ STANDOFF 2 HUB\n\n"
-             "📢 Telegram — https://t.me/play_standoff2\n"
-             "▶️ YouTube — https://www.youtube.com/@Standoff2Live\n"
-             "🎵 TikTok — https://www.tiktok.com/@standoff2en\n\n"
+             "📡 ИСТОЧНИКИ STANDOFF 2 HUB\\n\\n"
+             "📢 Telegram — https://t.me/play_standoff2\\n"
+             "▶️ YouTube — https://www.youtube.com/@Standoff2Live\\n"
+             "🎵 TikTok — https://www.tiktok.com/@standoff2en\\n\\n"
              "ℹ️ Доступность автоматической проверки зависит от возможностей каждого источника.")
     else:
         send(chat_id, "Не знаю такую команду. Напиши /help.")
-
 
 def main():
     commands = [
