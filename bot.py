@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import urllib.parse
@@ -8,6 +9,8 @@ API = "https://api.telegram.org/bot" + os.environ["BOT_TOKEN"] + "/"
 STATE_FILE = Path("bot_state.json")
 CODES_FILE = Path("codes.json")
 STATS_FILE = Path("stats.json")
+USERS_FILE = Path("users.json")
+OWNER_ID = 6776577394
 SITE = "https://ttyt59730-cmd.github.io/standoff-2-hub/"
 
 
@@ -26,6 +29,20 @@ def read_json(path, default):
         return json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return default
+
+
+def load_users():
+    data = read_json(USERS_FILE, [])
+    return set(data if isinstance(data, list) else [])
+
+
+def save_user(user_id):
+    users = load_users()
+    digest = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
+    if digest not in users:
+        users.add(digest)
+        USERS_FILE.write_text(json.dumps(sorted(users)), encoding="utf-8")
+    return len(users)
 
 
 def menu_keyboard():
@@ -54,12 +71,19 @@ def send(chat_id, text, with_menu=True):
 
 def handle_message(message, codes, stats):
     chat_id = message["chat"]["id"]
+    sender_id = message.get("from", {}).get("id")
     text = (message.get("text") or "").strip()
     if not text.startswith("/"):
         return
     command = text.split()[0].split("@")[0].lower()
 
-    if command in ("/start", "/help"):
+    if command == "/users":
+        if sender_id != OWNER_ID:
+            return
+        send(chat_id, f"👥 STANDOFF 2 HUB — статистика\\n\\nВсего уникальных пользователей: {len(load_users())}")
+    elif command == "/start":
+        if sender_id is not None:
+            save_user(sender_id)
         send(chat_id,
              "╔════════════════════╗\n"
              "   ❄️ STANDOFF 2 HUB ❄️\n"
@@ -77,6 +101,8 @@ def handle_message(message, codes, stats):
              "ℹ️ Коды публикуются как кандидаты. Их активация не гарантирована — проверяй в игре.\n\n"
              "✨ Удачной игры!"
 
+    elif command == "/help":
+        send(chat_id, "🎮 STANDOFF 2 HUB\\n\\nКоманды: /codes, /status, /news, /sources, /site, /help")
     elif command == "/codes":
         if not codes:
             answer = "🎁 Пока кандидатов в промокоды нет."
