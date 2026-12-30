@@ -28,8 +28,30 @@ def read_json(path, default):
         return default
 
 
-def send(chat_id, text):
-    api("sendMessage", {"chat_id": chat_id, "text": text, "disable_web_page_preview": "true"})
+def menu_keyboard():
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "🌐 Открыть HUB", "url": SITE},
+                {"text": "📢 Telegram", "url": "https://t.me/play_standoff2"},
+            ],
+            [
+                {"text": "▶️ YouTube", "url": "https://www.youtube.com/@Standoff2Live"},
+                {"text": "🎵 TikTok", "url": "https://www.tiktok.com/@standoff2en"},
+            ],
+        ]
+    }
+
+
+def send(chat_id, text, with_menu=True):
+    data = {
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": "true",
+    }
+    if with_menu:
+        data["reply_markup"] = json.dumps(menu_keyboard(), ensure_ascii=False)
+    api("sendMessage", data)
 
 
 def handle_message(message, codes, stats):
@@ -41,13 +63,18 @@ def handle_message(message, codes, stats):
 
     if command in ("/start", "/help"):
         send(chat_id,
-             "⚡ STANDOFF 2 HUB — команды бота\n\n"
-             "/codes — список найденных кандидатов\n"
-             "/status — состояние автоматической проверки\n"
-             "/news — официальный канал с новостями\n"
-             "/site — открыть сайт HUB\n"
-             "/help — помощь\n\n"
-             "Важно: найденные комбинации — кандидаты, а не гарантированно рабочие промокоды. Проверяй их в игре.")
+             "❄️🎄 STANDOFF 2 HUB · NEW YEAR 2027 🎄❄️\n\n"
+             "Добро пожаловать в HUB! Здесь собраны найденные кандидаты в промокоды и состояние автоматического мониторинга.\n\n"
+             "⚡ КОМАНДЫ:\n"
+             "/codes — кандидаты в промокоды\n"
+             "/status — статус проверки источников\n"
+             "/news — официальный Telegram-канал\n"
+             "/sources — все источники HUB\n"
+             "/site — открыть сайт\n"
+             "/help — показать это меню\n\n"
+             "🔎 Важно: найденные комбинации — только кандидаты. Их работоспособность не гарантируется, проверяй их в игре.\n\n"
+             "✨ Хорошей игры и с наступающим Новым годом!");
+
     elif command == "/codes":
         if not codes:
             answer = "🎁 Пока кандидатов в промокоды нет."
@@ -71,7 +98,14 @@ def handle_message(message, codes, stats):
     elif command == "/news":
         send(chat_id, "📰 Официальный Telegram-канал Standoff 2:\nhttps://t.me/play_standoff2")
     elif command == "/site":
-        send(chat_id, "🌐 STANDOFF 2 HUB:\n" + SITE)
+        send(chat_id, "🌐 STANDOFF 2 HUB\n\nОткрывай сайт, чтобы посмотреть коды, новости и статистику:\n" + SITE)
+    elif command == "/sources":
+        send(chat_id,
+             "📡 ИСТОЧНИКИ STANDOFF 2 HUB\n\n"
+             "📢 Telegram — https://t.me/play_standoff2\n"
+             "▶️ YouTube — https://www.youtube.com/@Standoff2Live\n"
+             "🎵 TikTok — https://www.tiktok.com/@standoff2en\n\n"
+             "ℹ️ Доступность автоматической проверки зависит от возможностей каждого источника.")
     else:
         send(chat_id, "Не знаю такую команду. Напиши /help.")
 
@@ -84,6 +118,7 @@ def main():
         {"command": "status", "description": "Статус автоматической проверки"},
         {"command": "news", "description": "Официальный канал Standoff 2"},
         {"command": "site", "description": "Открыть сайт HUB"},
+        {"command": "sources", "description": "Ссылки на источники HUB"},
     ]
     api("setMyCommands", {"commands": json.dumps(commands, ensure_ascii=False)})
 
