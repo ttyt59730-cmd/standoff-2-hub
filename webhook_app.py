@@ -1,4 +1,5 @@
 import hashlib
+import psycopg
 import json
 import os
 import urllib.error
@@ -14,7 +15,6 @@ BASE_API = f"https://api.telegram.org/bot{TOKEN}/"
 RAW_BASE = "https://raw.githubusercontent.com/ttyt59730-cmd/standoff-2-hub/main/"
 SITE = "https://ttyt59730-cmd.github.io/standoff-2-hub/"
 OWNER_ID = 6776577394
-USERS_FILE = "users.json"
 app = FastAPI(title="STANDOFF 2 HUB Telegram webhook")
 
 
@@ -37,25 +37,31 @@ def read_remote_json(filename, default):
         return default
 
 
-def load_users():
-    try:
-        with open(USERS_FILE, "r", encoding="utf-8") as file:
-            data = json.load(file)
-            return set(data if isinstance(data, list) else [])
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return set()
+def init_database():
+    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=10) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_users (
+                user_hash TEXT PRIMARY KEY,
+                first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
 
 
 def save_user(user_id):
     # Store a one-way hash rather than raw Telegram IDs.
-    users = load_users()
     digest = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
-    is_new = digest not in users
-    if is_new:
-        users.add(digest)
-        with open(USERS_FILE, "w", encoding="utf-8") as file:
-            json.dump(sorted(users), file)
-    return len(users), is_new
+    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=10) as conn:
+        inserted = conn.execute(
+            "INSERT INTO bot_users (user_hash) VALUES (%s) ON CONFLICT DO NOTHING RETURNING user_hash",
+            (digest,),
+        ).fetchone()
+        total = conn.execute("SELECT COUNT(*) FROM bot_users").fetchone()[0]
+    return total, inserted is not None
+
+
+def count_users():
+    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=10) as conn:
+        return conn.execute("SELECT COUNT(*) FROM bot_users").fetchone()[0]
 
 
 def menu_keyboard():
@@ -91,7 +97,7 @@ def answer_message(message):
     if command == "/users":
         if sender_id != OWNER_ID:
             return
-        total = len(load_users())
+        total = count_users()
         reply = f"👥 STANDOFF 2 HUB — статистика\n\nВсего уникальных пользователей: {total}"
     elif command == "/start":
         if sender_id is not None:
@@ -152,6 +158,7 @@ def answer_message(message):
 
 @app.on_event("startup")
 def configure_telegram():
+    init_database()
     public_url = os.environ.get("RENDER_EXTERNAL_URL")
     if not public_url:
         raise RuntimeError("RENDER_EXTERNAL_URL is not set by the hosting service")
