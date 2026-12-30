@@ -76,6 +76,7 @@ button.active{background:#ffad32;color:#171717}
 <p id="stat-success" class="muted">Последняя успешная проверка: —</p>
 <p id="stat-error" class="muted">Ошибки источника: —</p>
 <p id="stat-notification-error" class="muted">Уведомления: —</p>
+<p id="stat-sources" class="muted">Источники: —</p>
 <button id="stats-refresh" onclick="loadStats()" style="width:100%;margin-top:10px">↻ Обновить статистику</button>
 </div>
 </section>
@@ -141,10 +142,12 @@ async function loadStats(){
   document.getElementById("stat-success").textContent=stats.last_success_utc ? "Последняя успешная проверка: "+new Date(stats.last_success_utc).toLocaleString("ru-RU") : "Успешных проверок пока нет.";
   document.getElementById("stat-error").textContent=stats.last_error ? "Ошибка источника: "+stats.last_error : "Ошибки источника: нет";
   document.getElementById("stat-notification-error").textContent=stats.notification_error ? "Ошибка уведомления: "+stats.notification_error : "Уведомления: ошибок нет";
+  const sourceLines=Object.entries(stats.sources||{}).map(([name,item])=>name+": "+(item.status==="success"?"работает":item.status==="error"?"ошибка":"не подключён"));
+  document.getElementById("stat-sources").textContent="Источники: "+(sourceLines.join(" · ")||"ожидают первой проверки");
  }catch(error){
   count.textContent="—";checks.textContent="—";
   last.textContent="Статистика появится после первой успешной проверки.";
-  source.textContent="Источник: Telegram Standoff 2";
+  source.textContent="Источники: Telegram и YouTube";
  }
 }
 async function loadCodes(){
