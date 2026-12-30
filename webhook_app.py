@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import urllib.error
@@ -12,6 +13,8 @@ WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"]
 BASE_API = f"https://api.telegram.org/bot{TOKEN}/"
 RAW_BASE = "https://raw.githubusercontent.com/ttyt59730-cmd/standoff-2-hub/main/"
 SITE = "https://ttyt59730-cmd.github.io/standoff-2-hub/"
+OWNER_ID = 6776577394
+USERS_FILE = "users.json"
 app = FastAPI(title="STANDOFF 2 HUB Telegram webhook")
 
 
@@ -32,6 +35,27 @@ def read_remote_json(filename, default):
             return json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, json.JSONDecodeError, TimeoutError):
         return default
+
+
+def load_users():
+    try:
+        with open(USERS_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
+            return set(data if isinstance(data, list) else [])
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return set()
+
+
+def save_user(user_id):
+    # Store a one-way hash rather than raw Telegram IDs.
+    users = load_users()
+    digest = hashlib.sha256(str(user_id).encode("utf-8")).hexdigest()
+    is_new = digest not in users
+    if is_new:
+        users.add(digest)
+        with open(USERS_FILE, "w", encoding="utf-8") as file:
+            json.dump(sorted(users), file)
+    return len(users), is_new
 
 
 def menu_keyboard():
@@ -58,12 +82,20 @@ def send(chat_id, message):
 
 def answer_message(message):
     chat_id = message["chat"]["id"]
+    sender_id = message.get("from", {}).get("id")
     text = (message.get("text") or "").strip()
     if not text.startswith("/"):
         return
 
     command = text.split()[0].split("@")[0].lower()
-    if command in ("/start", "/help"):
+    if command == "/users":
+        if sender_id != OWNER_ID:
+            return
+        total = len(load_users())
+        reply = f"👥 STANDOFF 2 HUB — статистика\\n\\nВсего уникальных пользователей: {total}"
+    elif command == "/start":
+        if sender_id is not None:
+            save_user(sender_id)
         reply = (
             "╔════════════════════╗\n"
             "   ❄️ STANDOFF 2 HUB ❄️\n"
@@ -81,6 +113,8 @@ def answer_message(message):
             "ℹ️ Коды публикуются как кандидаты. Их активация не гарантирована — проверяй в игре.\n\n"
             "✨ Удачной игры!"
         )
+    elif command == "/help":
+        reply = "🎮 STANDOFF 2 HUB\\n\\nКоманды: /codes, /status, /news, /sources, /site, /help"
     elif command == "/codes":
         codes = read_remote_json("codes.json", [])
         reply = ("🎁 Пока кандидатов в промокоды нет." if not codes else
