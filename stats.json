@@ -1,11 +1,11 @@
 {
-  "last_checked_utc": "2026-12-31T02:11:03.025696+00:00",
-  "checks_completed": 39,
+  "last_checked_utc": "2026-12-31T03:01:56.694669+00:00",
+  "checks_completed": 40,
   "total_candidates": 0,
   "source": "Telegram @play_standoff2 + YouTube @Standoff2Live",
   "status": "success",
-  "last_attempt_utc": "2026-12-31T02:11:03.025696+00:00",
-  "checks_attempted": 26,
+  "last_attempt_utc": "2026-12-31T03:01:56.694669+00:00",
+  "checks_attempted": 27,
   "last_error": null,
   "notification_error": null,
   "sources": {
@@ -27,7 +27,7 @@
       "note": "No general public feed API. Automated access requires approved TikTok Research API eligibility; no scraping or login bypass is used."
     }
   },
-  "last_success_utc": "2026-12-31T02:11:03.025696+00:00",
+  "last_success_utc": "2026-12-31T03:01:56.694669+00:00",
   "posts_fetched": 32,
   "posts_with_code_context": 0,
   "candidates_found_this_check": 0,
