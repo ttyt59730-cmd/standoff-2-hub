@@ -1,11 +1,11 @@
 {
-  "last_checked_utc": "2027-01-01T04:17:15.858774+00:00",
-  "checks_completed": 72,
+  "last_checked_utc": "2027-01-01T05:16:07.773735+00:00",
+  "checks_completed": 73,
   "total_candidates": 0,
   "source": "Telegram @play_standoff2 + YouTube @Standoff2Live",
-  "status": "partial",
-  "last_attempt_utc": "2027-01-01T04:17:15.858774+00:00",
-  "checks_attempted": 59,
+  "status": "success",
+  "last_attempt_utc": "2027-01-01T05:16:07.773735+00:00",
+  "checks_attempted": 60,
   "last_error": null,
   "notification_error": null,
   "sources": {
@@ -16,8 +16,10 @@
       "candidates_found": 0
     },
     "YouTube @Standoff2Live (official)": {
-      "status": "error",
-      "error": "HTTP Error 503: Service Unavailable"
+      "status": "success",
+      "http_status": 200,
+      "posts_fetched": 15,
+      "candidates_found": 0
     },
     "TikTok @standoff2en": {
       "status": "not_connected",
@@ -25,8 +27,8 @@
       "note": "No general public feed API. Automated access requires approved TikTok Research API eligibility; no scraping or login bypass is used."
     }
   },
-  "last_success_utc": "2027-01-01T04:17:15.858774+00:00",
-  "posts_fetched": 18,
+  "last_success_utc": "2027-01-01T05:16:07.773735+00:00",
+  "posts_fetched": 33,
   "posts_with_code_context": 0,
   "candidates_found_this_check": 0,
   "new_candidates_this_check": 0
